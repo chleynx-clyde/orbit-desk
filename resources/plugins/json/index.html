@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="../_shared/orbit-plugin.css" />
+<script src="../_shared/orbit-ui.js"></script>
+<style>
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 16px 16px; min-height: 0; }
+  .pane { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  textarea { flex: 1; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+  #out { flex: 1; margin: 0; overflow: auto; border-radius: 10px; padding: 12px 14px; background: var(--field); box-shadow: inset 0 0 0 0.5px var(--line-2); font-family: var(--mono); font-size: 12.5px; line-height: 1.6; user-select: text; white-space: pre; }
+  .k { color: #c2410c; } .s { color: #15803d; } .n { color: #2563eb; } .b { color: #9333ea; } .z { color: var(--fg-3); }
+  @media (prefers-color-scheme: dark) { .k { color: #fdba74; } .s { color: #86efac; } .n { color: #93c5fd; } .b { color: #d8b4fe; } }
+  .head { display: flex; align-items: center; justify-content: space-between; }
+  #err { color: var(--danger); font-size: 12px; }
+  #ok { color: var(--ok); font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="seg" id="mode">
+      <button data-v="2" class="on">缩进 2</button>
+      <button data-v="4">缩进 4</button>
+      <button data-v="min">压缩</button>
+    </div>
+    <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="sort" /> 键排序</label>
+    <div class="grow"></div>
+    <button class="btn ghost" id="esc">转义</button>
+    <button class="btn ghost" id="unesc">反转义</button>
+    <button class="btn" id="copy">复制结果</button>
+  </div>
+  <main>
+    <div class="pane">
+      <div class="head"><span class="label">输入</span><button class="btn ghost" id="paste" style="height:22px;font-size:11.5px">粘贴</button></div>
+      <textarea id="in" placeholder='粘贴 JSON，例如 {"name":"orbit","tags":[1,2]}'></textarea>
+    </div>
+    <div class="pane">
+      <div class="head"><span class="label">结果</span><span id="err"></span><span id="ok"></span></div>
+      <pre id="out"></pre>
+    </div>
+  </main>
+<script>
+  const $ = (s) => document.querySelector(s)
+  let mode = '2', result = ''
+
+  function sortKeys(v) {
+    if (Array.isArray(v)) return v.map(sortKeys)
+    if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])]))
+    return v
+  }
+  function highlight(s) {
+    return ui.esc(s).replace(/(&quot;(?:\\.|[^\\&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (m, str, colon, bool) => {
+      if (str) return colon ? `<span class="k">${str}</span>${colon}` : `<span class="s">${str}</span>`
+      if (bool) return `<span class="b">${m}</span>`
+      if (m === 'null') return `<span class="z">${m}</span>`
+      return `<span class="n">${m}</span>`
+    })
+  }
+  function locate(src, msg) {
+    const m = msg.match(/position (\d+)/)
+    if (!m) return msg
+    const pos = Number(m[1])
+    const before = src.slice(0, pos)
+    const line = before.split('\n').length
+    const col = pos - before.lastIndexOf('\n')
+    return `第 ${line} 行第 ${col} 列附近有错误`
+  }
+  function run() {
+    const src = $('#in').value
+    $('#err').textContent = ''; $('#ok').textContent = ''
+    if (!src.trim()) { $('#out').innerHTML = ''; result = ''; return }
+    try {
+      let v = JSON.parse(src)
+      if (typeof v === 'string' && /^\s*[\[{]/.test(v)) v = JSON.parse(v)
+      if ($('#sort').checked) v = sortKeys(v)
+      result = mode === 'min' ? JSON.stringify(v) : JSON.stringify(v, null, Number(mode))
+      $('#out').innerHTML = highlight(result)
+      $('#ok').textContent = '✓ 有效 JSON'
+    } catch (e) {
+      result = ''
+      $('#out').innerHTML = ''
+      $('#err').textContent = locate(src, e.message)
+    }
+  }
+  $('#in').oninput = run
+  $('#sort').onchange = run
+  $('#mode').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return
+    mode = b.dataset.v
+    document.querySelectorAll('#mode button').forEach((x) => x.classList.toggle('on', x === b))
+    run()
+  }
+  $('#copy').onclick = () => result && ui.copy(result)
+  $('#esc').onclick = () => { const v = result || $('#in').value; result = JSON.stringify(v); $('#out').textContent = result; ui.copy(result, '已复制转义后的字符串') }
+  $('#unesc').onclick = () => { try { $('#in').value = JSON.parse($('#in').value); run() } catch { ui.toast('不是合法的 JSON 字符串') } }
+  $('#paste').onclick = async () => { $('#in').value = await orbit.readText(); run() }
+
+  orbit.onPluginEnter(({ payload }) => {
+    if (typeof payload === 'string' && payload.trim()) { $('#in').value = payload; run() }
+    $('#in').focus()
+  })
+</script>
+</body>
+</html>

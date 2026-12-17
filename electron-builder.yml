@@ -1,0 +1,34 @@
+appId: com.chleynx.orbit
+productName: Orbit
+directories:
+  buildResources: build
+  output: dist
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!native/*'
+  - '!scripts/*'
+  - '!docs/*'
+  - '!.work/*'
+  - '!examples/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,.prettierignore,.prettierrc.yaml,.editorconfig,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+asarUnpack:
+  - resources/**
+extraResources:
+  - from: docs/PLUGIN_GUIDE.md
+    to: PLUGIN_GUIDE.md
+mac:
+  category: public.app-category.productivity
+  target: dmg
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    LSUIElement: false
+    NSAppleEventsUsageDescription: Orbit 需要控制前台应用以完成“粘贴到前台”等操作。
+    NSScreenCaptureUsageDescription: Orbit 需要屏幕录制权限来截图识别文字（OCR）。
+  notarize: false
+dmg:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+npmRebuild: false

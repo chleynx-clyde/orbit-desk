@@ -1,0 +1,30 @@
+{
+  "id": "ocr",
+  "name": "OCR 识字",
+  "version": "1.0.0",
+  "description": "截图或图片文字识别（macOS 本地 Vision 引擎，离线、支持中英文）",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "main": "index.html",
+  "height": 460,
+  "features": [
+    {
+      "code": "capture",
+      "explain": "截图识别文字",
+      "mode": "ui",
+      "cmds": ["截图识字", "ocr", "OCR", "识字", "文字识别", "jietu"]
+    },
+    {
+      "code": "image",
+      "explain": "识别剪贴板图片中的文字",
+      "mode": "ui",
+      "cmds": [{ "type": "img", "label": "识别图片中的文字" }]
+    },
+    {
+      "code": "file",
+      "explain": "识别图片文件中的文字",
+      "mode": "ui",
+      "cmds": [{ "type": "files", "label": "识别图片文字", "fileType": "file", "extensions": ["png", "jpg", "jpeg", "webp", "heic", "tiff", "bmp", "gif"] }]
+    }
+  ]
+}

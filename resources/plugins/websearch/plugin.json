@@ -1,0 +1,16 @@
+{
+  "id": "websearch",
+  "name": "网页搜索",
+  "version": "1.0.0",
+  "description": "用 Google / 百度 / Bing / GitHub 搜索，或直接打开网址",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "script": "script.js",
+  "features": [
+    { "code": "google", "explain": "Google 搜索", "mode": "none", "cmds": ["google", "g", "谷歌", { "type": "over", "label": "Google 搜索", "minLength": 1, "maxLength": 300 }] },
+    { "code": "baidu", "explain": "百度搜索", "mode": "none", "cmds": ["百度", "baidu", "bd", { "type": "over", "label": "百度搜索", "minLength": 1, "maxLength": 300 }] },
+    { "code": "bing", "explain": "Bing 搜索", "mode": "none", "cmds": ["bing", "必应"] },
+    { "code": "github", "explain": "GitHub 搜索", "mode": "none", "cmds": ["github", "gh"] },
+    { "code": "url", "explain": "打开网址", "mode": "none", "cmds": [{ "type": "regex", "label": "打开网址", "match": "^(https?://)?([\\w-]+\\.)+[a-zA-Z]{2,}(:\\d+)?(/\\S*)?$" }] }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "devtools",
+  "name": "开发者工具箱",
+  "version": "1.0.0",
+  "description": "Base64 / URL / Hash / Unicode / JWT 编解码，时间戳与进制转换，UUID 与随机密码生成",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "script": "script.js",
+  "features": [
+    {
+      "code": "encode",
+      "explain": "编码 / 解码 / 哈希转换",
+      "mode": "list",
+      "placeholder": "输入要转换的文本…",
+      "cmds": ["编码转换", "encode", "base64", "md5", "hash", "urlencode", "bianma", { "type": "over", "label": "编码 / 哈希转换", "minLength": 1, "maxLength": 20000 }]
+    },
+    {
+      "code": "timestamp",
+      "explain": "时间戳转换",
+      "mode": "inline",
+      "match": "^(\\d{10}|\\d{13}|now|ts|时间戳|\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2})?)?)$",
+      "cmds": []
+    },
+    {
+      "code": "radix",
+      "explain": "进制转换",
+      "mode": "inline",
+      "match": "^(0x[0-9a-fA-F]+|0b[01]+|0o[0-7]+)$",
+      "cmds": []
+    },
+    {
+      "code": "uuid",
+      "explain": "生成 UUID",
+      "mode": "list",
+      "cmds": ["uuid", "guid", "生成uuid"]
+    },
+    {
+      "code": "password",
+      "explain": "生成随机密码",
+      "mode": "list",
+      "placeholder": "输入长度（默认 16）",
+      "cmds": ["密码", "password", "pwd", "随机密码", "mima"]
+    }
+  ]
+}

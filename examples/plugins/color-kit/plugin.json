@@ -1,0 +1,25 @@
+{
+  "id": "color-kit",
+  "name": "颜色工具",
+  "version": "1.0.0",
+  "description": "示例：inline 模式直接给出颜色格式转换；list 模式浏览常用色板",
+  "author": "orbit-examples",
+  "icon": "lucide:Palette",
+  "script": "script.js",
+  "features": [
+    {
+      "code": "convert",
+      "explain": "颜色格式转换（HEX / RGB / HSL）",
+      "mode": "inline",
+      "match": "^(#?[0-9a-f]{3}|#?[0-9a-f]{6}|rgba?\\(.+\\))$",
+      "cmds": []
+    },
+    {
+      "code": "palette",
+      "explain": "Tailwind 色板，回车复制色值",
+      "mode": "list",
+      "placeholder": "按名称过滤，如 blue / 600",
+      "cmds": ["色板", "palette", "颜色"]
+    }
+  ]
+}

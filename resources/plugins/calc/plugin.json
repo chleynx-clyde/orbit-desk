@@ -1,0 +1,18 @@
+{
+  "id": "calc",
+  "name": "计算器",
+  "version": "1.0.0",
+  "description": "在搜索框直接输入算式即得结果，支持 + - * / % ^ ! 括号与 sqrt/sin/log 等函数",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "script": "script.js",
+  "features": [
+    {
+      "code": "calc",
+      "explain": "计算表达式",
+      "mode": "inline",
+      "match": "^(?=.*\\d)(?=.*([-+*/×÷%^!(]|sqrt|sin|cos|tan|log|ln|abs|pi))[\\d\\s+\\-*/×÷().,%^!a-zA-Z（）]+$",
+      "cmds": []
+    }
+  ]
+}

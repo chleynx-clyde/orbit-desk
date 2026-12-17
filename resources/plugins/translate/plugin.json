@@ -1,0 +1,20 @@
+{
+  "id": "translate",
+  "name": "翻译",
+  "version": "1.0.0",
+  "description": "中英互译。已配置 AI 模型时使用 AI（流式输出），否则使用在线翻译",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "main": "index.html",
+  "script": "script.js",
+  "height": 400,
+  "features": [
+    {
+      "code": "translate",
+      "explain": "翻译文本（自动识别中/英）",
+      "mode": "ui",
+      "placeholder": "输入要翻译的内容，回车复制译文",
+      "cmds": ["翻译", "fy", "translate", "fanyi", { "type": "over", "label": "翻译", "minLength": 1, "maxLength": 3000 }]
+    }
+  ]
+}

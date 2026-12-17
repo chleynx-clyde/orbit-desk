@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="../_shared/orbit-plugin.css" />
+<script src="../_shared/orbit-ui.js"></script>
+<style>
+  body { align-items: center; justify-content: center; }
+  .box { width: 440px; text-align: center; }
+  .logo { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 16px; background: linear-gradient(160deg, #ff6b6b, #c92a2a); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(201,42,42,.3); }
+  h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+  p { margin: 0 0 18px; color: var(--fg-3); font-size: 12.5px; line-height: 1.7; }
+  .bar { height: 6px; border-radius: 6px; background: var(--field); overflow: hidden; margin: 14px 0 8px; box-shadow: inset 0 0 0 0.5px var(--line-2); }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .actions { display: flex; gap: 8px; justify-content: center; }
+  details { margin-top: 16px; text-align: left; font-size: 12px; color: var(--fg-3); }
+  details input { width: 100%; margin-top: 6px; height: 28px; border: 0; border-radius: 7px; background: var(--field); color: var(--fg); padding: 0 8px; box-shadow: inset 0 0 0 0.5px var(--line-2); outline: none; font: inherit; }
+  #err { color: var(--danger); font-size: 12px; margin-top: 10px; min-height: 18px; }
+</style>
+</head>
+<body>
+  <div class="box" id="box" style="display:none">
+    <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg></div>
+    <h2>安装 CyberChef</h2>
+    <p>CyberChef 是 GCHQ 开源的数据处理工具，提供 400+ 种编解码、加解密、压缩、哈希、格式转换操作。<br />首次使用需要下载离线版（<span id="size">约 83MB</span>），之后完全离线运行。</p>
+    <div class="actions">
+      <button class="btn primary" id="dl">下载并安装</button>
+      <button class="btn" id="imp">导入本地 zip…</button>
+    </div>
+    <div id="prog" style="display:none">
+      <div class="bar"><div id="fill"></div></div>
+      <div class="muted" id="ptext" style="font-size:12px"></div>
+    </div>
+    <div id="err"></div>
+    <details>
+      <summary>下载很慢？</summary>
+      <div style="margin-top:6px;line-height:1.7">可填写 GitHub 加速前缀（会拼接在下载地址前），或从 <a href="#" id="rel">GitHub Releases</a> 手动下载 zip 后点击「导入本地 zip」。</div>
+      <input id="prefix" placeholder="例如 https://your-mirror.example/ （可留空）" />
+    </details>
+    <input type="file" id="file" accept=".zip" hidden />
+  </div>
+<script>
+  const $ = (s) => document.querySelector(s)
+  let enter = null
+
+  function b64(text) {
+    const bytes = new TextEncoder().encode(text)
+    let bin = ''
+    bytes.forEach((b) => (bin += String.fromCharCode(b)))
+    return btoa(bin)
+  }
+
+  function open(html) {
+    const payload = enter && typeof enter.payload === 'string' ? enter.payload : ''
+    const hash = payload ? '#input=' + encodeURIComponent(b64(payload)) : ''
+    location.href = 'file://' + html.split('/').map(encodeURIComponent).join('/') + hash
+  }
+
+  async function poll() {
+    const p = await orbit.invoke('progress')
+    if (p.phase === 'download') {
+      const pct = p.total ? Math.round((p.received / p.total) * 100) : 0
+      $('#fill').style.width = pct + '%'
+      $('#ptext').textContent = `下载中 ${(p.received / 1048576).toFixed(1)} / ${(p.total / 1048576).toFixed(1)} MB（${pct}%）`
+    } else if (p.phase === 'unzip') {
+      $('#fill').style.width = '100%'
+      $('#ptext').textContent = '正在解压…'
+    }
+    if (p.phase === 'download' || p.phase === 'unzip') setTimeout(poll, 300)
+  }
+
+  async function run(fn) {
+    $('#err').textContent = ''
+    $('#prog').style.display = 'block'
+    $('#dl').disabled = $('#imp').disabled = true
+    poll()
+    try {
+      const html = await fn()
+      open(html)
+    } catch (e) {
+      $('#err').textContent = '失败：' + (e.message || e)
+      $('#prog').style.display = 'none'
+      $('#dl').disabled = $('#imp').disabled = false
+    }
+  }
+
+  $('#dl').onclick = () => run(() => orbit.invoke('download', $('#prefix').value.trim()))
+  $('#imp').onclick = () => $('#file').click()
+  $('#file').onchange = (e) => { const f = e.target.files[0]; if (f) run(() => orbit.invoke('importZip', orbit.pathForFile(f))) }
+  $('#rel').onclick = (e) => { e.preventDefault(); orbit.openExternal('https://github.com/gchq/CyberChef/releases') }
+
+  orbit.onPluginEnter(async (e) => {
+    enter = e
+    const st = await orbit.invoke('status')
+    if (st.installed) return open(st.html)
+    $('#box').style.display = 'block'
+    orbit.invoke('info').then((i) => ($('#size').textContent = `${i.tag}，约 ${Math.round(i.size / 1048576)}MB`)).catch(() => {})
+  })
+</script>
+</body>
+</html>

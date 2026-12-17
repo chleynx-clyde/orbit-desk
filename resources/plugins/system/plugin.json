@@ -1,0 +1,19 @@
+{
+  "id": "system",
+  "name": "系统命令",
+  "version": "1.0.0",
+  "description": "锁屏、睡眠、清空废纸篓、切换深色模式、查看本机 IP 等常用系统操作",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "script": "script.js",
+  "features": [
+    { "code": "lock", "explain": "锁定屏幕", "mode": "none", "cmds": ["锁屏", "lock", "suoping", "锁定屏幕"] },
+    { "code": "sleep", "explain": "让电脑睡眠", "mode": "none", "cmds": ["睡眠", "sleep", "shuimian"] },
+    { "code": "trash", "explain": "清空废纸篓", "mode": "none", "cmds": ["清空废纸篓", "empty trash", "qingkong"] },
+    { "code": "dark", "explain": "切换系统深色/浅色模式", "mode": "none", "cmds": ["切换深色模式", "深色模式", "dark mode", "shense"] },
+    { "code": "saver", "explain": "启动屏幕保护程序", "mode": "none", "cmds": ["屏幕保护", "screensaver", "pingbao"] },
+    { "code": "finder", "explain": "重启 Finder", "mode": "none", "cmds": ["重启访达", "重启 Finder", "restart finder"] },
+    { "code": "ip", "explain": "查看本机 / 公网 IP", "mode": "list", "cmds": ["ip", "本机ip", "我的ip", "ip地址"] },
+    { "code": "hidden", "explain": "显示/隐藏隐藏文件", "mode": "none", "cmds": ["显示隐藏文件", "隐藏文件", "hidden files"] }
+  ]
+}

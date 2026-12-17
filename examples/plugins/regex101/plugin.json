@@ -1,0 +1,17 @@
+{
+  "id": "regex101",
+  "name": "Regex101",
+  "version": "1.0.0",
+  "description": "示例：三行配置把在线工具包装成插件",
+  "author": "orbit-examples",
+  "icon": "lucide:Regex",
+  "main": "https://regex101.com/",
+  "height": 560,
+  "features": [
+    {
+      "code": "open",
+      "explain": "正则表达式在线测试",
+      "cmds": ["regex101", "正则测试", "regex"]
+    }
+  ]
+}

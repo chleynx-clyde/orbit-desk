@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="style.css" />
+<style>
+  .toolbar { gap: 12px; }
+  .title { font-size: 14px; font-weight: 650; white-space: nowrap; }
+  .search { height: 32px; flex: 1; min-width: 120px; padding: 0 11px; border: 0; border-radius: 8px; outline: none; color: var(--fg); background: var(--field); box-shadow: inset 0 0 0 .5px var(--line-2); font: inherit; }
+  .search:focus { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tabs { display: flex; gap: 6px; padding: 10px 16px; border-bottom: .5px solid var(--line); flex-shrink: 0; }
+  .tabs button { border: 0; border-radius: 7px; background: transparent; color: var(--fg-2); padding: 5px 11px; font: inherit; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .count { margin-left: auto; align-self: center; font-size: 11.5px; white-space: nowrap; }
+  main { display: grid; grid-template-columns: minmax(210px, 34%) minmax(0, 1fr); flex: 1; min-height: 0; }
+  .list { min-height: 0; display: flex; flex-direction: column; border-right: .5px solid var(--line); }
+  .results { overflow-y: auto; flex: 1; padding: 7px; }
+  .results button { display: block; width: 100%; border: 0; border-radius: 9px; padding: 9px 11px; background: transparent; color: var(--fg); text-align: left; }
+  .results button:hover { background: var(--hover); }
+  .results button[aria-selected="true"] { background: var(--sel); }
+  .results .name { display: block; font-weight: 600; }
+  .results .summary { display: block; margin-top: 2px; color: var(--fg-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .results .badge { display: inline-block; color: var(--accent); font-size: 11px; margin-right: 6px; }
+  .more { display: block; width: calc(100% - 14px); margin: 0 7px 8px; flex-shrink: 0; }
+  .detail { overflow-y: auto; min-height: 0; padding: 20px 24px 28px; }
+  .detail h2 { font-size: 19px; margin: 0 0 6px; }
+  .detail .intro { color: var(--fg-2); margin: 0 0 12px; }
+  .detail .meta { color: var(--fg-3); font-size: 11.5px; margin-bottom: 20px; }
+  .detail .section { font-size: 12px; font-weight: 650; color: var(--fg-3); margin: 20px 0 8px; }
+  pre { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; border-radius: 10px; padding: 13px; background: var(--field); box-shadow: inset 0 0 0 .5px var(--line); color: var(--fg); font: 12.5px/1.6 var(--mono); user-select: text; }
+  .example { margin: 0 0 14px; }
+  .example .heading { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 7px; line-height: 1.5; }
+  .example .heading span { min-width: 0; color: var(--fg-2); }
+  .example .heading button { flex-shrink: 0; }
+  .note { line-height: 1.7; color: var(--fg-2); }
+  .footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; padding-top: 12px; border-top: .5px solid var(--line); color: var(--fg-3); font-size: 12px; }
+  .document { font-size: 12.5px; line-height: 1.55; }
+  .document mark { background: #fff0a3; color: #202020; }
+  .raw-page { margin-top: 16px; color: var(--fg-2); }
+  .raw-page pre { margin-top: 8px; }
+  .empty { padding: 20px 12px; color: var(--fg-3); }
+  @media (max-width: 650px) { main { grid-template-columns: minmax(160px, 40%) minmax(0, 1fr); } .detail { padding: 16px; } .tabs { overflow-x: auto; } }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="title">离线命令与文档</span>
+    <input class="search" id="query" type="search" placeholder="查命令、参数或 Python 符号" autocomplete="off" aria-label="搜索离线内容" />
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="分类">
+    <button type="button" role="tab" data-group="全部" aria-selected="true">全部</button>
+    <button type="button" role="tab" data-group="Linux" aria-selected="false">Linux</button>
+    <button type="button" role="tab" data-group="Python" aria-selected="false">Python</button>
+    <button type="button" role="tab" data-group="CTF" aria-selected="false">CTF</button>
+    <span class="muted count" id="count">正在加载本地资料…</span>
+  </div>
+  <main>
+    <div class="list">
+      <nav class="results" id="results" aria-label="匹配的资料"></nav>
+      <button type="button" class="btn more" id="more" hidden>加载更多</button>
+    </div>
+    <article class="detail" id="detail" aria-live="polite">
+      <h2>本地资料加载中…</h2>
+    </article>
+  </main>
+  <div id="toast" role="status" hidden></div>
+<script>
+  const $ = (selector) => document.querySelector(selector)
+  const state = { group: '全部', selected: null, visible: [], total: 0, searchSeq: 0, pageSeq: 0, timer: null }
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag)
+    if (text !== undefined) node.textContent = text
+    if (className) node.className = className
+    return node
+  }
+
+  function notice(message) {
+    const toast = $('#toast')
+    toast.textContent = message
+    toast.hidden = false
+    clearTimeout(notice.timer)
+    notice.timer = setTimeout(() => { toast.hidden = true }, 1800)
+  }
+
+  async function copy(code) {
+    try { await orbit.copyText(code); notice('示例已复制') }
+    catch (error) { notice(`复制失败：${error.message || error}`) }
+  }
+
+  function updateSelection() {
+    for (const button of $('#results').querySelectorAll('button[data-id]')) {
+      button.setAttribute('aria-selected', String(button.dataset.id === state.selected))
+    }
+  }
+
+  function renderResults(items, append) {
+    const list = $('#results')
+    if (!append) list.replaceChildren()
+    for (const item of items) {
+      const button = element('button')
+      button.type = 'button'
+      button.dataset.id = item.id
+      const label = element('span', item.group, 'badge')
+      const name = element('span', item.name, 'name')
+      const desc = element('span', item.summary, 'summary')
+      button.append(label, name, desc)
+      button.onclick = () => void showPage(item.id)
+      list.append(button)
+    }
+    if (!list.children.length) list.append(element('div', '没有匹配内容。可缩短关键词，或切换分类。', 'empty'))
+    updateSelection()
+  }
+
+  async function search(append = false) {
+    const ticket = ++state.searchSeq
+    const offset = append ? state.visible.length : 0
+    try {
+      const data = await orbit.invoke('search', $('#query').value, state.group, offset)
+      if (ticket !== state.searchSeq) return
+      state.total = data.total
+      state.visible = append ? state.visible.concat(data.items) : data.items
+      renderResults(data.items, append)
+      $('#count').textContent = `${data.total.toLocaleString()} 条 · 完全离线`
+      $('#more').hidden = state.visible.length >= state.total
+      if (!append) {
+        const next = data.items.find((item) => item.id === state.selected)?.id || data.items[0]?.id
+        if (next) await showPage(next)
+        else { state.selected = null; state.pageSeq++; $('#detail').replaceChildren(element('div', '没有匹配内容。', 'empty')) }
+      }
+    } catch (error) {
+      if (ticket === state.searchSeq) $('#detail').replaceChildren(element('div', `本地资料读取失败：${error.message || error}`, 'empty'))
+    }
+  }
+
+  function exampleCard(label, code) {
+    const section = element('section', undefined, 'example')
+    const head = element('div', undefined, 'heading')
+    const button = element('button', '复制', 'btn')
+    button.type = 'button'
+    button.onclick = () => void copy(code)
+    head.append(element('span', label), button)
+    section.append(head, element('pre', code))
+    return section
+  }
+
+  function renderTldr(page, target) {
+    let label = ''
+    let examples = 0
+    for (const line of page.body.split(/\r?\n/)) {
+      if (line.startsWith('- ')) label = line.slice(2).trim()
+      else if (label && line.startsWith('`') && line.endsWith('`')) {
+        target.append(exampleCard(label, line.slice(1, -1)))
+        examples++
+        label = ''
+      }
+    }
+    if (!examples) target.append(element('pre', page.body, 'document'))
+    else {
+      target.prepend(element('div', `${examples} 个可复制示例（将 {{占位符}} 替换为实际值）`, 'meta'))
+      const original = element('details', undefined, 'raw-page')
+      original.append(element('summary', '查看原始离线页面'), element('pre', page.body))
+      target.append(original)
+    }
+  }
+
+  function renderPython(page, target) {
+    const code = element('pre', undefined, 'document')
+    const text = page.body
+    const term = $('#query').value.trim().split(/\s+/)[0]
+    const index = term ? text.toLocaleLowerCase().indexOf(term.toLocaleLowerCase()) : -1
+    if (index < 0) code.textContent = text
+    else {
+      const match = element('mark', text.slice(index, index + term.length))
+      code.append(document.createTextNode(text.slice(0, index)), match, document.createTextNode(text.slice(index + term.length)))
+      requestAnimationFrame(() => match.scrollIntoView({ block: 'center' }))
+    }
+    target.append(code)
+  }
+
+  function renderPage(page) {
+    const detail = $('#detail')
+    detail.replaceChildren()
+    detail.append(element('h2', page.name), element('p', page.summary, 'intro'))
+    detail.append(element('div', `${page.group} · ${page.source} · 已随插件打包，阅读无需网络`, 'meta'))
+    const content = element('div')
+    if (page.kind === 'curated') {
+      content.append(element('div', '复制后先替换 <占位符>；这里的命令只作参考，不会在 Orbit 中执行。', 'meta'))
+      for (const example of page.examples) content.append(exampleCard(example.label, example.code))
+      if (page.note) content.append(element('p', page.note, 'note'))
+    } else if (page.group === 'Python') renderPython(page, content)
+    else renderTldr(page, content)
+    detail.append(content)
+    const footer = element('div', undefined, 'footer')
+    footer.append(element('span', page.kind === 'curated'
+      ? '中文示例由 Orbit 编写；以下是延伸资料，点击才会联网：'
+      : '原文已离线保存；以下是原始出处，点击才会联网：'))
+    if (page.url) {
+      const button = element('button', page.kind === 'curated' ? '延伸阅读 ↗' : '打开原始出处 ↗', 'btn')
+      button.type = 'button'
+      button.onclick = () => void orbit.openExternal(page.url)
+      footer.append(button)
+    }
+    detail.append(footer)
+  }
+
+  async function showPage(id) {
+    const ticket = ++state.pageSeq
+    state.selected = id
+    updateSelection()
+    $('#detail').replaceChildren(element('div', '读取离线页面…', 'empty'))
+    try {
+      const page = await orbit.invoke('page', id)
+      if (ticket !== state.pageSeq) return
+      renderPage(page)
+      if (page.group !== 'Python') $('#detail').scrollTop = 0
+    } catch (error) {
+      if (ticket === state.pageSeq) $('#detail').replaceChildren(element('div', `页面读取失败：${error.message || error}`, 'empty'))
+    }
+  }
+
+  $('#more').onclick = () => void search(true)
+  $('#query').addEventListener('input', () => { clearTimeout(state.timer); state.timer = setTimeout(() => void search(), 180) })
+  $('#query').addEventListener('keydown', (event) => {
+    if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key) || !state.visible.length) return
+    event.preventDefault()
+    const current = state.visible.findIndex((item) => item.id === state.selected)
+    const next = event.key === 'ArrowUp' ? Math.max(0, current - 1) : event.key === 'ArrowDown' ? Math.min(state.visible.length - 1, current + 1) : Math.max(0, current)
+    const item = state.visible[next]
+    void showPage(item.id)
+    $('#results').querySelectorAll('button[data-id]')[next]?.scrollIntoView({ block: 'nearest' })
+  })
+  $('#tabs').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-group]')
+    if (!button) return
+    state.group = button.dataset.group
+    for (const tab of $('#tabs').querySelectorAll('button')) tab.setAttribute('aria-selected', String(tab === button))
+    void search()
+  })
+  orbit.onPluginEnter(({ payload }) => {
+    if (typeof payload === 'string') $('#query').value = payload.trim()
+    void orbit.invoke('stats').then((stats) => {
+      for (const button of $('#tabs').querySelectorAll('button[data-group]')) {
+        const group = button.dataset.group
+        button.textContent = `${group} (${(group === '全部' ? stats.total : stats.counts[group]).toLocaleString()})`
+      }
+    }).catch(() => {})
+    void search()
+    $('#query').focus()
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="../_shared/orbit-plugin.css" />
+<script src="../_shared/orbit-ui.js"></script>
+<style>
+  main { flex: 1; display: flex; flex-direction: column; padding: 16px 20px 18px; gap: 14px; min-height: 0; }
+  #src { color: var(--fg-3); font-size: 13px; max-height: 76px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  #out { flex: 1; overflow: auto; font-size: 19px; line-height: 1.6; letter-spacing: -0.005em; white-space: pre-wrap; word-break: break-word; user-select: text; }
+  #out.empty { color: var(--fg-4); font-size: 15px; }
+  .err { color: var(--danger); font-size: 13px; }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--fg-3); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="seg" id="dir">
+      <button data-v="auto" class="on">自动</button>
+      <button data-v="zh">→ 中文</button>
+      <button data-v="en">→ English</button>
+      <button data-v="ja">→ 日本語</button>
+    </div>
+    <div class="grow"></div>
+    <select id="engine">
+      <option value="ai">AI 模型</option>
+      <option value="google">Google</option>
+      <option value="mymemory">MyMemory</option>
+    </select>
+    <button class="btn" id="copy">复制译文 <span class="kbd">↵</span></button>
+  </div>
+  <main>
+    <div id="src"></div>
+    <div id="out" class="empty">在上方输入框输入要翻译的内容</div>
+    <div class="meta"><span class="dot" id="dot"></span><span id="meta">就绪</span></div>
+  </main>
+<script>
+  const $ = (s) => document.querySelector(s)
+  let dir = 'auto', text = '', result = '', seq = 0, timer = null
+  const engineSel = $('#engine')
+
+  ;(async () => {
+    const saved = await orbit.db.get('engine')
+    const aiOk = await orbit.ai.available()
+    if (!aiOk) engineSel.querySelector('[value=ai]').textContent = 'AI 模型（未配置）'
+    engineSel.value = saved || (aiOk ? 'ai' : 'google')
+  })()
+
+  engineSel.onchange = () => { orbit.db.set('engine', engineSel.value); run() }
+  $('#dir').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return
+    dir = b.dataset.v
+    document.querySelectorAll('#dir button').forEach((x) => x.classList.toggle('on', x === b))
+    run()
+  }
+  $('#copy').onclick = () => result && ui.copy(result, '已复制译文')
+
+  function target() {
+    if (dir !== 'auto') return dir
+    return /[\u4e00-\u9fa5]/.test(text) ? 'en' : 'zh'
+  }
+  const NAMES = { zh: '简体中文', en: 'English', ja: '日本語', ko: '한국어' }
+
+  async function run() {
+    const my = ++seq
+    const t = text.trim()
+    $('#src').textContent = t.length > 300 ? t.slice(0, 300) + '…' : t
+    if (!t) { result = ''; $('#out').className = 'empty'; $('#out').textContent = '在上方输入框输入要翻译的内容'; $('#meta').textContent = '就绪'; return }
+    const to = target()
+    $('#out').className = ''
+    $('#meta').textContent = '翻译中…'
+    $('#dot').style.background = 'var(--accent)'
+    try {
+      if (engineSel.value === 'ai' && (await orbit.ai.available())) {
+        result = ''
+        $('#out').textContent = ''
+        await orbit.ai.chat({
+          system: `你是专业翻译。把用户发送的文本翻译为${NAMES[to]}。只输出译文本身，不要解释，保留原有格式与换行。`,
+          messages: [{ role: 'user', content: t }],
+          temperature: 0.2
+        }, (d) => { if (my !== seq) return; result += d; $('#out').textContent = result })
+        if (my !== seq) return
+        $('#meta').textContent = `AI · → ${NAMES[to]}`
+      } else {
+        const r = await orbit.invoke('translate', t, to, engineSel.value)
+        if (my !== seq) return
+        result = r.text
+        $('#out').textContent = result
+        $('#meta').textContent = `${r.engine === 'google' ? 'Google' : 'MyMemory'} · → ${NAMES[to]}`
+      }
+      $('#dot').style.background = 'var(--ok)'
+    } catch (e) {
+      if (my !== seq) return
+      $('#out').innerHTML = `<span class="err">翻译失败：${ui.esc(e.message || e)}</span>`
+      $('#meta').textContent = '可切换翻译引擎重试'
+      $('#dot').style.background = 'var(--danger)'
+    }
+  }
+
+  orbit.onPluginEnter(({ payload }) => {
+    orbit.setSubInput((v) => { text = v; clearTimeout(timer); timer = setTimeout(run, 380) }, '输入要翻译的内容，回车复制译文', async (key) => {
+      if (key === 'Enter' && result) { await orbit.copyText(result); orbit.hideMainWindow() }
+    })
+    if (typeof payload === 'string' && payload) { text = payload; orbit.setSubInputValue(payload); run() }
+  })
+</script>
+</body>
+</html>

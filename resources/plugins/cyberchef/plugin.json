@@ -1,0 +1,20 @@
+{
+  "id": "cyberchef",
+  "name": "CyberChef",
+  "version": "1.0.0",
+  "description": "GCHQ 出品的编解码/加解密“瑞士军刀”。首次使用一键下载（约 83MB），之后完全离线",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "main": "index.html",
+  "script": "script.js",
+  "width": 1280,
+  "height": 800,
+  "features": [
+    {
+      "code": "cyberchef",
+      "explain": "打开 CyberChef（会把输入内容带入）",
+      "mode": "ui",
+      "cmds": ["CyberChef", "cyberchef", "cc", "编解码", "加解密", { "type": "regex", "label": "用 CyberChef 解码", "match": "^[A-Za-z0-9+/=_-]{16,}$" }]
+    }
+  ]
+}

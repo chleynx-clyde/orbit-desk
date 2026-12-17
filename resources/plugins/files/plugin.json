@@ -1,0 +1,18 @@
+{
+  "id": "files",
+  "name": "文件搜索",
+  "version": "1.0.0",
+  "description": "基于 macOS Spotlight 的极速文件搜索",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "script": "script.js",
+  "features": [
+    {
+      "code": "find",
+      "explain": "搜索本机文件",
+      "mode": "list",
+      "placeholder": "输入文件名…（回车打开）",
+      "cmds": ["找文件", "文件搜索", "find", "file", "f", "zhaowenjian"]
+    }
+  ]
+}

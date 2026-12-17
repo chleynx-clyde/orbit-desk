@@ -1,0 +1,20 @@
+{
+  "id": "command-reference",
+  "name": "命令速查",
+  "version": "2.0.0",
+  "description": "离线收录 tldr Linux 命令、Python 3.15 官方文档与 CTF 多示例速查；全文搜索，不执行命令",
+  "author": "Orbit",
+  "icon": "lucide:BookOpen",
+  "main": "index.html",
+  "script": "script.js",
+  "width": 900,
+  "height": 660,
+  "features": [
+    {
+      "code": "reference",
+      "explain": "查命令、看说明与示例，一键复制",
+      "mode": "ui",
+      "cmds": ["命令速查", "Linux 命令", "Python 文档", "CTF 工具", "tldr", "command reference"]
+    }
+  ]
+}

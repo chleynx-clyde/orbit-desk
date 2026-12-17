@@ -1,0 +1,19 @@
+{
+  "id": "ai",
+  "name": "问 AI",
+  "version": "1.0.0",
+  "description": "在搜索框里直接向 AI 提问，流式回答；可选择回答风格",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "main": "index.html",
+  "height": 480,
+  "features": [
+    {
+      "code": "ask",
+      "explain": "向 AI 提问",
+      "mode": "ui",
+      "placeholder": "输入问题，回车发送",
+      "cmds": ["ai", "问AI", "ask", "chat", "提问", { "type": "over", "label": "问 AI", "minLength": 2, "maxLength": 4000 }]
+    }
+  ]
+}

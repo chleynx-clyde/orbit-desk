@@ -1,0 +1,18 @@
+{
+  "id": "json",
+  "name": "JSON 工具",
+  "version": "1.0.0",
+  "description": "JSON 格式化、压缩、校验、排序键、转义与反转义",
+  "author": "Orbit",
+  "icon": "icon.svg",
+  "main": "index.html",
+  "height": 560,
+  "features": [
+    {
+      "code": "json",
+      "explain": "JSON 格式化与校验",
+      "mode": "ui",
+      "cmds": ["json", "JSON 格式化", "geshihua", { "type": "regex", "label": "JSON 格式化", "match": "^\\s*[\\[{][\\s\\S]*[\\]}]\\s*$", "minLength": 2 }]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "name": "orbit-desk",
+  "productName": "Orbit",
+  "version": "0.1.0",
+  "description": "Orbit — 桌面悬浮球：Search 启动器与插件、Life 工作/日记助手、Stash 中转站",
+  "main": "./out/main/index.js",
+  "author": "chleynx",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "build": "electron-vite build",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "build:helper": "bash scripts/build-helper.sh",
+    "build:icons": "node scripts/gen-icons.mjs",
+    "postinstall": "install-electron",
+    "build:mac": "npm run build:helper && electron-vite build && electron-builder --mac",
+    "build:mac:intel": "npm run build:helper && electron-vite build && electron-builder --mac dmg --x64 --publish never",
+    "build:unpack": "npm run build:helper && electron-vite build && electron-builder --mac --dir"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "mammoth": "^1.13.0",
+    "pinyin-pro": "^3.29.5",
+    "unpdf": "^2.1.0"
+  },
+  "devDependencies": {
+    "@electron-toolkit/tsconfig": "^2.0.0",
+    "@tailwindcss/vite": "^4.3.4",
+    "@types/adm-zip": "^0.6.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "electron": "^45.2.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^1.68.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "tailwindcss": "^4.3.4",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.5"
+  }
+}

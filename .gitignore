@@ -1,0 +1,23 @@
+node_modules
+dist
+out
+.DS_Store
+*.log*
+.work
+resources/bin/orbit-helper
+
+# Local configuration and macOS signing credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.p12
+*.pfx
+*.key
+*.pem
+*.mobileprovision
+*.tsbuildinfo
+
+# Only reviewed screenshots belong in the public repository.
+/docs/screenshots/*
+!/docs/screenshots/search.png
